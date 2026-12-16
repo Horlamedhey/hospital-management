@@ -39,7 +39,8 @@
       </v-card-text>
       <v-divider></v-divider>
       <v-card-actions>
-        <v-btn class="bt" @click="login">
+        <p v-if="loginError" role="alert">{{ loginError }}</p>
+        <v-btn class="bt" :disabled="loading" @click="login">
           <v-fade-transition leave-absolute>
             <v-progress-circular v-if="loading" indeterminate color="white" />
             <span v-else>Login</span>
@@ -58,30 +59,25 @@ export default {
       password: "",
       showPassword: false,
       loading: false,
+      loginError: "",
     };
   },
   methods: {
-    login() {
-      if (this.password.length > 0) {
-        this.loading = true;
-        setTimeout(() => {
-          try {
-            this.$auth
-              .signInWithEmailAndPassword(this.email, this.password)
-              .then((result) => {
-                // console.log(result.user);
-                this.$store.commit(
-                  "setCurrentUser",
-                  result.user.providerData[0]
-                );
-                this.$router.push({ name: "Staff" });
-              });
-          } catch (err) {
-            console.log(err);
-          } finally {
-            this.loading = false;
-          }
-        }, 500);
+    async login() {
+      if (!this.password.length || this.loading) return;
+      this.loginError = "";
+      this.loading = true;
+      try {
+        const result = await this.$auth.signInWithEmailAndPassword(
+          this.email,
+          this.password
+        );
+        this.$store.commit("setCurrentUser", result.user.providerData[0]);
+        await this.$router.push({ name: "Staff" });
+      } catch {
+        this.loginError = "Unable to sign in. Please try again.";
+      } finally {
+        this.loading = false;
       }
     },
   },
